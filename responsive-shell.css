@@ -1,0 +1,48 @@
+/* RO'Lyfe responsive shell v1 — direct and embedded, independent of shared toolbar */
+html{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:clip!important;zoom:1!important}
+html body{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0!important;overflow-x:clip!important}
+html body>.app,html body>main,html body>header,html body>footer{min-width:0!important;max-width:100%!important;box-sizing:border-box}
+html body>main.shell{display:block!important;width:100%!important;max-width:1440px!important;margin:0 auto!important}
+.shell,.app,.layout,.layout>main,.page,.hero,.hero>*,.section,.section-head,.cards,.tiles,.catalog,.guide-grid,.grid,.filterbar,.searchrow,.nav,.nav-actions,.topbar{min-width:0!important;box-sizing:border-box}
+.shell,.app,.layout,.topbar{width:100%;max-width:100%}
+img,video,iframe,canvas{max-width:100%}
+#rolEntToolsSlot{width:100%;min-width:0;max-width:100%;padding:4px 0 8px}
+html #rolEntToolsSlot #rol-global-tools{width:100%!important;max-width:100%!important;min-width:0!important;flex-wrap:wrap!important;justify-content:space-between!important}
+html #rolEntToolsSlot #rol-global-tools .rol-global-compact{flex:0 1 auto!important;min-width:0!important;flex-wrap:wrap!important}
+html #rolEntToolsSlot #rol-global-tools .rol-global-accessibility{flex:1 1 140px!important;flex-wrap:wrap!important;min-width:0!important}
+html #rolEntToolsSlot #rol-global-tools .rol-global-content{max-width:100%!important;width:min(760px,100%)!important;right:0!important;max-height:65dvh;overflow:auto}
+html #rolEntToolsSlot #rol-global-tools .rol-global-zoom{display:none!important}
+html #rolEntToolsSlot #rol-global-tools .rol-global-translation-status{max-width:100%!important}
+html.rol-ent-embedded #rolEntToolsSlot,html.rol-ent-embedded #rol-global-tools,html.rol-ent-embedded #rolCentralJamal{display:none!important}
+html.rol-ent-embedded .topbar,html.rol-ent-embedded .top{position:static!important}
+html.rol-ent-embedded body>main.shell,html.rol-ent-embedded .shell{padding-inline:clamp(8px,2vw,20px)!important}
+html.rol-ent-embedded .footer{padding-bottom:75px}
+html.rol-ent-embedded .layout{display:block!important}
+html.rol-ent-embedded .sidebar,html.rol-ent-embedded .toplinks{display:none!important}
+html.rol-ent-embedded .hero{grid-template-columns:minmax(0,1fr)!important}
+html.rol-ent-embedded #rolRadioRoot{max-width:calc(100% - 16px)!important}
+html.rol-ent-embedded #rolRadioPanel{max-width:calc(100% - 16px)!important;max-height:calc(100dvh - 80px)!important}
+@media(max-width:900px){
+html .hero{grid-template-columns:minmax(0,1fr)!important}
+html .nav{height:auto!important;min-height:56px;flex-wrap:wrap!important;padding:8px 0;gap:8px!important}
+html .nav .brand{flex:1 1 auto;min-width:0}
+html .nav-actions{flex:0 1 auto!important;display:flex;flex-wrap:wrap!important;justify-content:flex-end}
+html .navlinks{display:none!important}html .menu-toggle{display:block!important}
+html .topbar{height:auto!important;min-height:56px;flex-wrap:wrap!important}
+html .topbar>.grow{flex:1 1 auto}
+html .shell{padding-inline:clamp(10px,3vw,20px)!important}
+html .hero h1{font-size:clamp(29px,8vw,48px)!important;overflow-wrap:anywhere}
+html .hero-art{width:100%;min-width:0}
+html .section-head{flex-wrap:wrap}
+html .section-head>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+html .actions,.hero-actions,.searchrow,.tools,.filterbar{flex-wrap:wrap!important}
+html .searchrow input{min-width:0!important;flex:1 1 140px!important}
+html .cards,html .tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html .card,html .tile,html .poster-card{min-width:0!important;max-width:100%;overflow-wrap:anywhere}
+html .mobile-menu{position:static!important;width:100%;max-width:100%;margin:0!important}
+html .mobile-menu.open{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}
+html .rol-access-exit{white-space:nowrap;max-width:100%;margin:0!important}
+html #rolEntToolsSlot #rol-global-tools .rol-global-content{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:340px){html .cards,html .tiles,html .catalog,html .grid{grid-template-columns:minmax(0,1fr)!important}html .nav-actions{justify-content:flex-start}html .nav .brand{flex:1 0 100%}}
+@media(max-height:500px) and (orientation:landscape){html .topbar,html .top{position:static!important}}
