@@ -49,7 +49,7 @@ html.connect-entertainment #rolRadioPanel *{min-width:0;max-width:100%;overflow-
 html.connect-entertainment .footer{padding-bottom:75px}
 @media(max-width:390px){html.connect-entertainment .cards,html.connect-entertainment .tiles{grid-template-columns:minmax(0,1fr)!important}}
 </style>
-</head>
+<link rel="stylesheet" href="./responsive-shell.css?v=20261204-1"><script src="./responsive-shell.js?v=20261204-1" defer></script></head>
 <body>
 <header class="topbar"><div class="shell"><nav class="nav" aria-label="Main navigation">
 <a class="brand" href="#home"><span>RO'Lyfe</span>+</a>
@@ -93,7 +93,7 @@ mobileMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeMo
 document.addEventListener('click',event=>{if(!mobileMenu.contains(event.target)&&!menuToggle.contains(event.target))closeMobileMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileMenu();});
 document.getElementById('searchFocus').addEventListener('click',()=>document.getElementById('siteSearch').focus());
-function runSearch(){const q=document.getElementById('siteSearch').value.trim();if(!q){document.getElementById('siteSearch').focus();return;}location.href="visual-catalog.html?q="+encodeURIComponent(q);}
+function runSearch(){const q=document.getElementById('siteSearch').value.trim();if(!q){document.getElementById('siteSearch').focus();return;}location.href="visual-catalog.html?q="+encodeURIComponent(q)+(document.documentElement.classList.contains("rol-ent-embedded")?"&embed=connect":"");}
 document.getElementById('searchButton').addEventListener('click',runSearch);
 document.getElementById('siteSearch').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch();});
 </script>
