@@ -68,7 +68,7 @@ html.connect-entertainment .footer{padding-bottom:75px}
 </div></section>
 <section class="section" id="movies"><div class="section-head"><div><h2>Movies & TV</h2><p>Browse the world of film and television.</p></div><a class="textlink" href="#watch">Watch options →</a></div><div class="cards">
 <a class="card" href="movies.html#guide"><div class="poster">🍿</div><div class="card-body"><strong>TV &amp; Movie Guide</strong><small>New theatrical releases, streaming arrivals and upcoming premieres</small><div class="tag">OPEN TV GUIDE →</div></div></a>
-<article class="card"><div class="poster">📺</div><div class="card-body"><strong>Series & Shows</strong><small>Find your next series to follow</small><div class="tag">CATALOG CONNECTION PENDING</div></div></article>
+<a class="card" href="visual-catalog.html"><div class="poster" style="background:#193b2a">📺</div><div class="card-body"><strong>Visual Discovery</strong><small>Real TV artwork, show details and classic cinema</small><div class="tag">EXPLORE TITLES →</div></div></a>
 <article class="card"><div class="poster">▶️</div><div class="card-body"><strong>Trailers</strong><small>Official previews and featurettes</small><div class="tag">KINO CHECK PLANNED</div></div></article>
 <article class="card"><div class="poster">⭐</div><div class="card-body"><strong>Watchlist</strong><small>Save titles for a later visit</small><div class="tag">COMING IN A LATER PHASE</div></div></article>
 </div></section>
@@ -93,7 +93,7 @@ mobileMenu.addEventListener('click',event=>{if(event.target.closest('a'))closeMo
 document.addEventListener('click',event=>{if(!mobileMenu.contains(event.target)&&!menuToggle.contains(event.target))closeMobileMenu();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileMenu();});
 document.getElementById('searchFocus').addEventListener('click',()=>document.getElementById('siteSearch').focus());
-function runSearch(){const q=document.getElementById('siteSearch').value.trim();if(!q){document.getElementById('siteSearch').focus();return;}alert('Search connection is not active yet. Your search for “'+q.replace(/[&<>"]/g,'')+'” is ready for the catalog integration phase.');}
+function runSearch(){const q=document.getElementById('siteSearch').value.trim();if(!q){document.getElementById('siteSearch').focus();return;}location.href="visual-catalog.html?q="+encodeURIComponent(q);}
 document.getElementById('searchButton').addEventListener('click',runSearch);
 document.getElementById('siteSearch').addEventListener('keydown',e=>{if(e.key==='Enter')runSearch();});
 </script>
