@@ -1,17 +1,57 @@
-import {getTrakt,uniqueTitles,calendarStart} from "./trakt-api.mjs";
+import {getTrakt,uniqueTitles,calendarStart,getPosterReference} from "./trakt-api.mjs?v=20261217-2";
+import {findPreview,previewButton,viewingLink} from "./cinema-experience.mjs";
 const $=id=>document.getElementById(id);
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 const link=(text,url)=>{const a=el("a",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;};
 let page=1, request, results=[], busy=false;
 const status=$("traktStatus"), grid=$("traktResults"), form=$("traktForm");
+let posterObserver,objectUrls=new Set(),renderId=0,artController=new AbortController(),artQueue=[],artActive=0;
+const artStatus=$("traktArtStatus"),artSize=$("traktPosterSize");
+let counts={ready:0,missing:0,failed:0};
+function reportArt(){if(artStatus)artStatus.textContent=results.length?counts.ready+" of "+results.length+" posters loaded"+(counts.missing?" · "+counts.missing+" unavailable":"")+(counts.failed?" · "+counts.failed+" could not load":""):"";}
+function validPoster(raw){
+ if(typeof raw!=="string"||!raw)return null;
+ let url;try{url=new URL(raw.startsWith("//")?"https:"+raw:raw.includes("://")?raw:"https://"+raw);}catch{return null;}
+ if(url.protocol!=="https:"||!["walter-r2.trakt.tv","media.trakt.tv"].includes(url.hostname)||url.username||url.password||url.port||!/^\/images\/(movies|shows)\//.test(url.pathname))return null;
+ return url;
+}
+async function withTimeout(signal,fn){const c=new AbortController();const cancel=()=>c.abort();if(signal.aborted)c.abort();else signal.addEventListener("abort",cancel,{once:true});const timer=setTimeout(cancel,10000);try{return await fn(c.signal);}finally{clearTimeout(timer);signal.removeEventListener("abort",cancel);}}
+async function cachedPoster(raw,signal){
+ const url=validPoster(raw);if(!url)return null;
+ if(!window.caches)throw Error("Artwork cache unavailable");
+ const store=await caches.open("rol-trakt-art-v1");let response=await store.match(url.href);
+ if(response&&Date.now()-Number(response.headers.get("x-rol-cached-at"))>7*86400000){await store.delete(url.href);response=null;}
+ if(!response){const blob=await withTimeout(signal,async s=>{const res=await fetch(url.href,{mode:"cors",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:s});if(!res.ok||!res.headers.get("content-type")?.startsWith("image/"))throw Error("Artwork request failed");return res.blob();});if(blob.size>2500000||!blob.size)throw Error("Artwork size rejected");response=new Response(blob,{headers:{"content-type":blob.type,"x-rol-cached-at":String(Date.now())}});await store.put(url.href,response.clone());const keys=await store.keys();for(const key of keys.slice(0,Math.max(0,keys.length-48)))await store.delete(key);}
+ return response.blob();
+}
+function pumpArt(){while(artActive<3&&artQueue.length){const job=artQueue.shift();artActive++;loadArt(job).finally(()=>{artActive--;pumpArt();});}}
+async function loadArt({box,t,id,signal}){
+ const current=()=>id===renderId&&box.isConnected&&!signal.aborted;
+ try{let raw=t.poster;if(!validPoster(raw))raw=await withTimeout(signal,s=>getPosterReference(t.type,t.id,s));if(!current())return;
+ const blob=await cachedPoster(raw,signal);if(!current())return;
+ if(!blob){counts.missing++;box.dataset.artState="missing";return;}
+ const url=URL.createObjectURL(blob);objectUrls.add(url);
+ const img=el("img");img.alt=t.title+" poster";img.decoding="async";
+ img.onload=()=>{if(current()){counts.ready++;box.dataset.artState="ready";reportArt();}};
+ img.onerror=()=>{if(current()){counts.failed++;box.dataset.artState="failed";img.remove();reportArt();}};
+ box.append(img);img.src=url;
+ }catch(e){if(current()){counts.failed++;box.dataset.artState="failed";}}finally{if(current())reportArt();}
+}
 function render(){
-  grid.replaceChildren();
+ const id=++renderId;artController.abort();artController=new AbortController();artQueue=[];counts={ready:0,missing:0,failed:0};posterObserver?.disconnect();for(const url of objectUrls)URL.revokeObjectURL(url);objectUrls.clear();grid.replaceChildren();reportArt();
+ const schedule=(box,t)=>{artQueue.push({box,t,id,signal:artController.signal});pumpArt();};
+ const media=new WeakMap();
+ posterObserver=typeof IntersectionObserver==="function"?new IntersectionObserver(entries=>{if(id!==renderId)return;for(const e of entries){if(!e.isIntersecting)continue;posterObserver.unobserve(e.target);schedule(e.target,media.get(e.target));}}, {rootMargin:"240px"}):null;
   for(const t of results){
     const article=el("article");article.className="rol-trakt-card";
-    article.append(el("h3",t.title),el("p",[t.year,t.date,t.rating===null?"":"Trakt "+t.rating.toFixed(1)+"/10",t.language].filter(Boolean).join(" · ")),el("p",t.genres.join(" · ")),el("p",t.overview.slice(0,250)),el("p","Discovery only — playback not verified"));
+    const art=el("div",t.title);art.className="cinema-title-art";art.dataset.artState="loading";article.append(art);media.set(art,t);
+    article.append(el("h3",t.title),el("p",[t.year,t.date,t.rating===null?"":"Trakt "+t.rating.toFixed(1)+"/10",t.language].filter(Boolean).join(" · ")),el("p",t.genres.join(" · ")));
+    if(t.overview){const detail=el("details");detail.className="cinema-description";detail.append(el("summary","Synopsis"),el("p",t.overview));article.append(detail);}
+    article.append(el("p",t.date&&t.date.slice(0,10)>new Date().toISOString().slice(0,10)?"Coming soon · streaming not confirmed":"Discovery · streaming availability not confirmed"));
     const actions=el("div");actions.className="links";
-    actions.append(link("Trakt details","https://trakt.tv/"+(t.type==="movie"?"movies":"shows")+"/"+encodeURIComponent(t.slug||t.id)),link("Find authorized viewing options","https://www.justwatch.com/us/search?q="+encodeURIComponent(t.title)));
-    article.append(actions);grid.append(article);
+    const p=findPreview(t);if(p)actions.append(previewButton(p));
+    const watch=link("↗ Where to watch",viewingLink(t)),info=link("ⓘ Movie details","https://trakt.tv/"+(t.type==="movie"?"movies":"shows")+"/"+encodeURIComponent(t.slug||t.id));watch.className="cinema-action cinema-primary";info.className="cinema-action";actions.append(watch,info);
+    article.append(actions);grid.append(article);if(posterObserver)posterObserver.observe(art);else schedule(art,t);
   }
 }
 function controls(){const calendar=["recent","upcoming"].includes($("traktMode").value);$("traktDays").disabled=!calendar;$("traktMedia").disabled=calendar;$("traktQuery").disabled=$("traktMode").value!=="search";$("traktPrevious").disabled=busy||calendar||page<=1;$("traktNext").disabled=busy||calendar||results.length<20;}
@@ -39,3 +79,8 @@ $("traktMode").addEventListener("change",()=>{request?.abort();request=null;busy
 $("traktPrevious").addEventListener("click",()=>{if(page>1&&!busy){page--;load();}});
 $("traktNext").addEventListener("click",()=>{if(!busy){page++;load();}});
 controls();
+
+for(const b of document.querySelectorAll("[data-cinema-mode]"))b.addEventListener("click",()=>{form.reset();$("traktMode").value=b.dataset.cinemaMode;$("traktYear").value=b.dataset.cinemaYear||"";if(b.dataset.cinemaDays)$("traktDays").value=b.dataset.cinemaDays;page=1;load();});
+$("traktMode").value="anticipated";controls();load();
+
+if(artSize){const applySize=()=>{grid.dataset.posterSize=artSize.value;try{localStorage.setItem("rol-cinema-poster-size",artSize.value);}catch{}};try{const saved=localStorage.getItem("rol-cinema-poster-size");if(["small","normal","large"].includes(saved))artSize.value=saved;}catch{}artSize.addEventListener("change",applySize);applySize();}
