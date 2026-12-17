@@ -23,7 +23,7 @@ export function normalizeTrakt(row,type){
   const item=row?.[type]||row;
   const id=item?.ids?.trakt;
   if(!Number.isSafeInteger(id)||id<1||typeof item.title!=="string")return null;
-  return {id,type,title:item.title,year:item.year||"",date:row.released||item.released||item.first_aired||"",genres:Array.isArray(item.genres)?item.genres:[],language:item.language||"",rating:typeof item.rating==="number"?item.rating:null,overview:typeof item.overview==="string"?item.overview:"",slug:typeof item.ids.slug==="string"?item.ids.slug:""};
+  return {id,type,title:item.title,year:item.year||"",date:row.released||item.released||item.first_aired||"",genres:Array.isArray(item.genres)?item.genres:[],language:item.language||"",rating:typeof item.rating==="number"?item.rating:null,overview:typeof item.overview==="string"?item.overview:"",slug:typeof item.ids.slug==="string"?item.ids.slug:"",poster:typeof item.images?.poster?.[0]==="string"?item.images.poster[0]:""};
 }
 export function uniqueTitles(rows,type){const result=new Map();for(const r of rows){const item=normalizeTrakt(r,type);if(item&&!result.has(item.id))result.set(item.id,item);}return [...result.values()];}
 export function calendarStart(mode,days,now=new Date()){
