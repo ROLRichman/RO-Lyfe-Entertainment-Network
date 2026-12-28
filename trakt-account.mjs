@@ -1,11 +1,13 @@
 import {CLIENT_ID,REDIRECT_URI,AUTH,getTrakt,uniqueTitles} from "./trakt-api.mjs";
 const $=id=>document.getElementById(id),stateKey="rol-trakt-pkce-v1";
 let token=null,expires=0,generation=0,activeRequest;
+const PAGE_SIZE=50;
+let page=1,feed=null,busy=false,hasNext=false;
 const bytes=n=>crypto.getRandomValues(new Uint8Array(n));
 const b64url=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const status=$("status");
-function controls(){const ok=!!token&&Date.now()<expires;$("connect").disabled=ok;$("clear").disabled=!token;$("watchlist").disabled=!ok;$("history").disabled=!ok;}
-function clear(){token=null;expires=0;generation++;activeRequest?.abort();activeRequest=null;$("results").replaceChildren();try{sessionStorage.removeItem(stateKey)}catch{}controls();}
+function controls(){const ok=!!token&&Date.now()<expires;$("connect").disabled=ok;$("clear").disabled=!token;for(const id of ["watchlist","history","mediaType"])$(id).disabled=!ok||busy;$("previous").disabled=!ok||busy||!feed||page<=1;$("next").disabled=!ok||busy||!feed||!hasNext;$("pageNumber").textContent=feed?"Page "+page:"";}
+function clear(){token=null;expires=0;page=1;feed=null;busy=false;hasNext=false;generation++;activeRequest?.abort();activeRequest=null;$("results").replaceChildren();try{sessionStorage.removeItem(stateKey)}catch{}controls();}
 $("clear").onclick=()=>{clear();status.textContent="Local session ended. To revoke app access at Trakt, use your Trakt account settings.";};
 $("connect").onclick=async()=>{
   if(location.origin+location.pathname!==REDIRECT_URI){status.textContent="Sign-in is only available at the registered HTTPS callback.";return;}
@@ -30,15 +32,28 @@ async function finish(){
     token=data.access_token;expires=Date.now()+data.expires_in*1000;status.textContent="Connected for this page session. Choose what you want to read.";controls();
   }catch{clear();status.textContent="Sign-in exchange failed. Check registered redirect URI and browser/API access.";}
 }
-async function read(path){
+async function read(kind,requestedPage=1){
   if(!token||Date.now()>=expires){clear();status.textContent="Session expired. Connect again.";return;}
+  const type=$("mediaType").value==="show"?"show":"movie";
+  const path=kind==="watchlist"?"/sync/watchlist/"+(type==="show"?"shows":"movies"):"/sync/history/"+(type==="show"?"episodes":"movies");
   const id=++generation;activeRequest?.abort();activeRequest=new AbortController();const controller=activeRequest;
-  const timer=setTimeout(()=>controller.abort(),15000);status.textContent="Loading your data…";$("results").replaceChildren();
-  try{const rows=await getTrakt(path,{page:1,limit:30},{token,signal:controller.signal});if(id!==generation)return;const items=uniqueTitles(rows,"movie");
-    for(const item of items){const li=document.createElement("li");li.textContent=item.title+" ("+(item.year||"year unknown")+")";$("results").append(li);}status.textContent=items.length?items.length+" unique movie titles from the first page.":"No movie titles returned on the first page.";
-  }catch(e){if(id===generation)status.textContent=e.message||"Unable to read account data.";}
-  finally{clearTimeout(timer);}
+  const timer=setTimeout(()=>controller.abort(),15000);busy=true;status.textContent="Loading your data…";controls();
+  try{
+    const rows=await getTrakt(path,{page:requestedPage,limit:PAGE_SIZE},{token,signal:controller.signal});if(id!==generation)return;
+    const items=uniqueTitles(rows,type);
+    page=requestedPage;feed=kind;hasNext=rows.length===PAGE_SIZE;
+    $("results").replaceChildren();
+    for(const item of items){
+      const li=document.createElement("li");li.textContent=item.title+" ("+(item.year||"year unknown")+")";
+      $("results").append(li);
+    }
+    status.textContent=items.length?items.length+" unique "+(type==="show"?"TV show":"movie")+" titles on this page. "+(kind==="history"?"Repeated viewings are grouped per page.":""):(page===1?"No titles returned.":"No more titles on this page. Use Previous to return.");
+  }catch(e){if(id===generation){feed=null;page=1;hasNext=false;$("results").replaceChildren();status.textContent=e.message||"Unable to read account data.";}}
+  finally{clearTimeout(timer);if(id===generation){busy=false;controls();}}
 }
-$("watchlist").onclick=()=>read("/sync/watchlist/movies");
-$("history").onclick=()=>read("/sync/history/movies");
+$("watchlist").onclick=()=>read("watchlist");
+$("history").onclick=()=>read("history");
+$("previous").onclick=()=>{if(feed&&page>1&&!busy)read(feed,page-1);};
+$("next").onclick=()=>{if(feed&&hasNext&&!busy)read(feed,page+1);};
+$("mediaType").onchange=()=>{feed=null;page=1;hasNext=false;$("results").replaceChildren();status.textContent="Choose Watchlist or Viewing history.";controls();};
 controls();finish();
